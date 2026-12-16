@@ -28,12 +28,11 @@ const FILMS = [
   { img: 'assets/taxi2.jpg',        name: 'Taxi Driver',          year: 1976, line: 'Here is a good one' },
 ];
 
-let strip, flash, filmWrap, filmIndex = 0, filmTimer = null, frameW = 0;
+let strip, filmWrap, filmIndex = 0, filmTimer = null, frameW = 0;
 const FRAME_MS = 2000; // 每 2 秒切换
 
 function buildFilmstrip() {
   strip = document.getElementById('filmstrip');
-  flash = document.getElementById('filmFlash');
   filmWrap = document.querySelector('.filmstrip-wrap');
   if (!strip) return;
   // 无缝循环：头部补最后 1 张（左预备），尾部补前 2 张（右侧进入缓冲）
@@ -44,12 +43,8 @@ function buildFilmstrip() {
     const el = document.createElement('div');
     el.className = 'frame';
     el.innerHTML = `
-      <span class="film-mark left">RIA 400</span>
-      <span class="film-num left"><b>▼</b>${(Math.floor(Math.random()*80)+2)}</span>
       <div class="pic"><img src="${f.img}" alt="${f.name}" loading="lazy" onerror="this.parentNode.style.background='#241d12'"></div>
       <div class="caption">${f.line}</div>
-      <span class="film-mark right">RIA 400</span>
-      <span class="film-num right"><b>▼</b>${(Math.floor(Math.random()*80)+2)}</span>
     `;
     strip.appendChild(el);
   });
@@ -87,10 +82,6 @@ function applyFrameClasses() {
 
 function advanceFilm() {
   const n = FILMS.length;
-  // 闪烁
-  flash.classList.remove('flash');
-  void flash.offsetWidth;
-  flash.classList.add('flash');
   // 整体左移一帧：画面外的下一张从右进入，最左一张出画
   filmIndex++;
   strip.style.transition = 'transform .6s cubic-bezier(.22,.61,.36,1)';
@@ -190,29 +181,77 @@ async function probeStream(url) {
   } finally { clearTimeout(timer); }
 }
 
-async function searchOneSource(src, keyword) {
-  const url = `${src.api}?ac=videolist&wd=${encodeURIComponent(keyword)}`;
+// CORS 代理：采集站通常不带跨域头，浏览器直连会被拦截，这里用多个公共代理赛马兜底
+const CORS_PROXIES = [
+  { name: 'allorigins', build: (u) => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`, parse: (j) => { try { return JSON.parse(j.contents); } catch(e){ return null; } } },
+  { name: 'codetabs',   build: (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`, parse: (j) => j },
+  { name: 'corsproxy',  build: (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`, parse: (j) => j },
+];
+let workingProxies = null; // 缓存探测到的可用代理
+
+// 用某个代理拉取并解析 JSON
+async function fetchViaProxy(proxy, targetUrl, timeoutMs) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: { 'Accept': 'application/json' } });
-    const data = await r.json();
-    const list = (data && data.list) || [];
-    return list.map((it) => ({
-      id: String(it.vod_id || ''),
-      title: (it.vod_name || '').trim().replace(/\s+/g, ' '),
-      poster: it.vod_pic || '',
-      episodes: parseEpisodes(it.vod_play_url),
-      source: src.key,
-      sourceName: src.name,
-      class: it.vod_class || '',
-      typeName: it.type_name || '',
-      year: (it.vod_year || '').match(/\d{4}/)?.[0] || '',
-      desc: (it.vod_content || '').replace(/<[^>]+>/g, '').slice(0, 120),
-    }));
-  } catch (e) {
-    return [];
+    const r = await fetch(proxy.build(targetUrl), { signal: ctrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const txt = await r.text();
+    let data;
+    try { data = JSON.parse(txt); } catch(e) { throw new Error('bad json'); }
+    const parsed = proxy.parse(data);
+    if (!parsed || !Array.isArray(parsed.list)) throw new Error('no list');
+    return parsed;
   } finally { clearTimeout(timer); }
+}
+
+// 探测可用代理（只做一次，结果缓存）
+async function detectProxies() {
+  if (workingProxies) return workingProxies;
+  const test = 'https://iqiyizyapi.com/api.php/provide/vod?ac=videolist&wd=' + encodeURIComponent('三体');
+  const results = await Promise.allSettled(CORS_PROXIES.map((p) => fetchViaProxy(p, test, 8000)));
+  workingProxies = CORS_PROXIES.filter((p, i) => results[i].status === 'fulfilled' && results[i].value.list.length > 0);
+  return workingProxies;
+}
+
+function normalizeList(data, src) {
+  const list = (data && data.list) || [];
+  return list.map((it) => ({
+    id: String(it.vod_id || ''),
+    title: (it.vod_name || '').trim().replace(/\s+/g, ' '),
+    poster: it.vod_pic || '',
+    episodes: parseEpisodes(it.vod_play_url),
+    source: src.key,
+    sourceName: src.name,
+    class: it.vod_class || '',
+    typeName: it.type_name || '',
+    year: (it.vod_year || '').match(/\d{4}/)?.[0] || '',
+    desc: (it.vod_content || '').replace(/<[^>]+>/g, '').slice(0, 120),
+  }));
+}
+
+async function searchOneSource(src, keyword, proxies) {
+  const url = `${src.api}?ac=videolist&wd=${encodeURIComponent(keyword)}`;
+  // 1) 先尝试浏览器直连（部分采集站带 CORS 头，直连最快）
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch(url, { signal: ctrl.signal, headers: { 'Accept': 'application/json' } });
+    clearTimeout(timer);
+    if (r.ok) {
+      const data = await r.json();
+      if (data && Array.isArray(data.list)) return normalizeList(data, src);
+    }
+  } catch (e) { /* 直连失败，走代理 */ }
+
+  // 2) 用可用代理赛马：谁先返回有效 list 就用谁
+  if (proxies && proxies.length) {
+    try {
+      const winner = await Promise.any(proxies.map((p) => fetchViaProxy(p, url, 9000)));
+      return normalizeList(winner, src);
+    } catch (e) { /* 全部代理失败 */ }
+  }
+  return [];
 }
 
 async function doSearch() {
@@ -225,7 +264,7 @@ async function doSearch() {
   showResults();
   document.getElementById('resultTitle').textContent = `「${keyword}」的放映结果`;
   btn.disabled = true; btn.textContent = '搜索中';
-  statusEl.textContent = `正在并发搜索 ${SOURCES.length} 个片源…`;
+  statusEl.textContent = `正在检测网络通道…`;
   document.getElementById('progressTrack').style.display = 'block';
   document.getElementById('progressFill').style.width = '10%';
   document.getElementById('grid').innerHTML = '';
@@ -233,8 +272,12 @@ async function doSearch() {
   allResults = [];
 
   try {
+    // 探测可用代理（首次搜索约多花几秒，之后缓存）
+    const proxies = await detectProxies();
+    statusEl.textContent = `正在并发搜索 ${SOURCES.length} 个片源${proxies.length ? '（代理通道 ' + proxies.length + ' 条）' : '（直连通道）'}…`;
+    document.getElementById('progressFill').style.width = '20%';
     // 并发请求所有源（Promise.allSettled：单个源失败不影响整体）
-    const batches = await Promise.allSettled(SOURCES.map((s) => searchOneSource(s, keyword)));
+    const batches = await Promise.allSettled(SOURCES.map((s) => searchOneSource(s, keyword, proxies)));
     let raw = [];
     batches.forEach((b) => { if (b.status === 'fulfilled') raw = raw.concat(b.value); });
     document.getElementById('progressFill').style.width = '55%';
