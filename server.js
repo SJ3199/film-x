@@ -1,4 +1,4 @@
-// 映画馆通用后端服务器（Node.js，零外部依赖）
+// FILM-X 通用后端服务器（Node.js，零外部依赖）
 // 本地运行：node server.js  → http://localhost:8901
 // 也可部署到 Render / Railway / Cloud Run 等支持 Node 的平台（用 PORT 环境变量）
 const http = require('http');
@@ -146,4 +146,4 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-server.listen(PORT, () => console.log(`映画馆后端已启动: http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`FILM-X 后端已启动: http://localhost:${PORT}`));
