@@ -1,8 +1,8 @@
 {
-  "name": "film-house",
+  "name": "film-x",
   "version": "1.0.0",
   "private": true,
-  "description": "映画馆 FILM HOUSE — 纯前端影视聚合播放器",
+  "description": "FILM-X — 影视聚合播放器",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"
