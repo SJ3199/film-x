@@ -1,4 +1,4 @@
-# 映画馆 · FILM HOUSE
+# FILM-X
 
 > 输入片名，自动搜遍高清源，按「相关性 → 清晰度 → 速度」优选，点开即纯净播放。无广告、无成人内容。
 
@@ -18,7 +18,7 @@
 ### 方式一：网页一键导入（最简单）
 
 1. 打开 [vercel.com](https://vercel.com)，用 GitHub 账号登录。
-2. 点 **Add New → Project**，导入本仓库 `film-house`。
+2. 点 **Add New → Project**，导入本仓库（当前名 `film-house`，项目名称 FILM-X）。
 3. Framework 选 **Other**，构建命令留空，直接 **Deploy**。
 4. 完成后得到一个 `https://xxx.vercel.app` 地址，即在线网站。
 5. 之后每次 push 到 GitHub，Vercel 自动重新部署。
@@ -28,7 +28,7 @@
 ```bash
 npm i -g vercel
 vercel login          # 浏览器授权一次
-cd 映画馆
+cd film-x
 vercel --prod
 ```
 
@@ -62,12 +62,12 @@ node server.js
 ## 📁 目录结构
 
 ```
-映画馆/
+FILM-X/
 ├── api/search.js    # Vercel Serverless 搜索后端
 ├── server.js        # 通用 Node 后端（本地/其他平台）
 ├── vercel.json      # Vercel 路由配置
 ├── package.json
 ├── index.html / style.css / app.js / sources.js
 ├── sources.json     # 采集站列表（后端用）
-└── assets/          # 17 张经典电影剧照
+└── assets/          # 34 张经典电影剧照
 ```
