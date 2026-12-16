@@ -272,55 +272,63 @@ async function doSearch() {
   allResults = [];
 
   try {
-    // 探测可用代理（首次搜索约多花几秒，之后缓存）
-    const proxies = await detectProxies();
-    statusEl.textContent = `正在并发搜索 ${SOURCES.length} 个片源${proxies.length ? '（代理通道 ' + proxies.length + ' 条）' : '（直连通道）'}…`;
-    document.getElementById('progressFill').style.width = '20%';
-    // 并发请求所有源（Promise.allSettled：单个源失败不影响整体）
-    const batches = await Promise.allSettled(SOURCES.map((s) => searchOneSource(s, keyword, proxies)));
-    let raw = [];
-    batches.forEach((b) => { if (b.status === 'fulfilled') raw = raw.concat(b.value); });
-    document.getElementById('progressFill').style.width = '55%';
-    statusEl.textContent = `聚合到 ${raw.length} 条，正在筛选相关结果与探测清晰度…`;
+    let uniq = [];
 
-    // 去重 + 相关性过滤
-    const seen = new Set();
-    const uniq = [];
-    for (const it of raw) {
-      if (!it.episodes.length) continue;
-      const rel = relevance(it.title, keyword);
-      if (rel < 40) continue; // 过滤模糊匹配的垃圾
-      const key = it.title + '|' + it.source;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      it.rel = rel;
-      uniq.push(it);
+    // ===== 通道 1：同源后端 API（Vercel / Node 部署时可用，无 CORS 问题）=====
+    try {
+      statusEl.textContent = '正在通过放映服务器搜索…';
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 30000);
+      const r = await fetch(`/api/search?q=${encodeURIComponent(keyword)}`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data.results) && data.results.length > 0) {
+          uniq = data.results;
+          document.getElementById('progressFill').style.width = '100%';
+        }
+      }
+    } catch (e) { /* 无后端（纯静态托管），走前端通道 */ }
+
+    // ===== 通道 2：纯前端直连 + CORS 代理（GitHub Pages 静态托管时用）=====
+    if (uniq.length === 0) {
+      const proxies = await detectProxies();
+      statusEl.textContent = `正在并发搜索 ${SOURCES.length} 个片源${proxies.length ? '（代理通道 ' + proxies.length + ' 条）' : '（直连通道）'}…`;
+      document.getElementById('progressFill').style.width = '20%';
+      const batches = await Promise.allSettled(SOURCES.map((s) => searchOneSource(s, keyword, proxies)));
+      let raw = [];
+      batches.forEach((b) => { if (b.status === 'fulfilled') raw = raw.concat(b.value); });
+      document.getElementById('progressFill').style.width = '55%';
+      const seen = new Set();
+      for (const it of raw) {
+        if (!it.episodes.length) continue;
+        const rel = relevance(it.title, keyword);
+        if (rel < 40) continue;
+        const key = it.title + '|' + it.source;
+        if (seen.has(key)) continue;
+        seen.add(key); it.rel = rel; uniq.push(it);
+      }
+      uniq.sort((a, b) => b.rel - a.rel);
+      const probeTargets = uniq.slice(0, 18);
+      await Promise.all(probeTargets.map(async (it) => {
+        const p = await probeStream(it.episodes[0]);
+        it.quality = p.quality; it.height = p.height; it.kbps = p.kbps; it.latency = p.latency;
+      }));
+      uniq.forEach((it) => { if (!it.quality) { it.quality = '未知'; it.latency = 9999; } });
+      const qScore = { '4K': 6, '1080P': 5, '720P': 4, '自适应': 3, '未知': 2 };
+      uniq.sort((a, b) => (b.rel - a.rel) || ((qScore[b.quality] || 0) - (qScore[a.quality] || 0)) || (a.latency - b.latency) || (b.kbps - a.kbps));
     }
-    uniq.sort((a, b) => b.rel - a.rel);
 
-    // 只对前 18 条探测清晰度（避免过多请求拖慢）
-    const probeTargets = uniq.slice(0, 18);
-    await Promise.all(probeTargets.map(async (it) => {
-      const p = await probeStream(it.episodes[0]);
-      it.quality = p.quality; it.height = p.height; it.kbps = p.kbps; it.latency = p.latency;
-    }));
-    uniq.forEach((it) => { if (!it.quality) { it.quality = '未知'; it.latency = 9999; } });
-
-    // 排序：相关性 > 清晰度 > 延迟 > 码率
-    const qScore = { '4K': 6, '1080P': 5, '720P': 4, '自适应': 3, '未知': 2 };
-    uniq.sort((a, b) =>
-      (b.rel - a.rel) ||
-      ((qScore[b.quality] || 0) - (qScore[a.quality] || 0)) ||
-      (a.latency - b.latency) ||
-      (b.kbps - a.kbps)
-    );
     allResults = uniq;
     document.getElementById('progressFill').style.width = '100%';
     setTimeout(() => { document.getElementById('progressTrack').style.display = 'none'; }, 400);
-
     buildFilterBar();
     renderResults();
-    statusEl.textContent = `共 ${uniq.length} 个相关片源，已按「相关性 → 清晰度 → 速度」优选（点击卡片即放映）：`;
+    if (uniq.length > 0) {
+      statusEl.textContent = `共 ${uniq.length} 个相关片源，已按「相关性 → 清晰度 → 速度」优选（点击卡片即放映）：`;
+    } else {
+      statusEl.textContent = '暂时没有搜到相关片源。可能是采集站波动，请换个片名或稍后重试。';
+    }
   } catch (e) {
     statusEl.textContent = '搜索出错：' + e.message;
     document.getElementById('progressTrack').style.display = 'none';
