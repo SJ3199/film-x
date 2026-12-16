@@ -18,7 +18,7 @@
 ### 方式一：网页一键导入（最简单）
 
 1. 打开 [vercel.com](https://vercel.com)，用 GitHub 账号登录。
-2. 点 **Add New → Project**，导入本仓库（当前名 `film-house`，项目名称 FILM-X）。
+2. 点 **Add New → Project**，导入本仓库 `film-x`（项目名称 FILM-X）。
 3. Framework 选 **Other**，构建命令留空，直接 **Deploy**。
 4. 完成后得到一个 `https://xxx.vercel.app` 地址，即在线网站。
 5. 之后每次 push 到 GitHub，Vercel 自动重新部署。
