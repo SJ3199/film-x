@@ -1,0 +1,13 @@
+{
+  "name": "film-house",
+  "version": "1.0.0",
+  "private": true,
+  "description": "映画馆 FILM HOUSE — 纯前端影视聚合播放器",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
