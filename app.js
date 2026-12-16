@@ -1,5 +1,5 @@
 /* ============================================================
-   映画馆 FILM HOUSE — 主逻辑
+   FILM-X — 主逻辑
    1) 胶片轮播（经典电影剧照循环左滑 + 闪烁）
    2) 纯前端多源并发搜索（复刻 MoonTV 检索优势）
    3) MoonTV 式播放器（ArtPlayer + Hls，完整控件、加载动画、合理音量）
@@ -10,22 +10,39 @@
 /* ---------------- 首页：胶片轮播 ---------------- */
 const FILMS = [
   { img: 'assets/dark-knight.jpg',  name: 'The Dark Knight',      year: 2008, line: 'Why so serious?' },
+  { img: 'assets/matrix.jpg',       name: 'The Matrix',           year: 1999, line: 'There is no spoon' },
   { img: 'assets/forrest-gump.jpg', name: 'Forrest Gump',         year: 1994, line: 'Life is like a box of chocolates' },
+  { img: 'assets/titanic.jpg',      name: 'Titanic',              year: 1997, line: 'You jump, I jump' },
   { img: 'assets/godfather.jpg',    name: 'The Godfather',        year: 1972, line: "I'm gonna make him an offer" },
+  { img: 'assets/12angrymen.jpg',   name: '12 Angry Men',         year: 1957, line: 'Beyond a reasonable doubt' },
   { img: 'assets/shawshank.jpg',    name: 'Shawshank Redemption', year: 1994, line: 'Hope is a good thing' },
+  { img: 'assets/prestige.jpg',     name: 'The Prestige',         year: 2006, line: 'Are you watching closely?' },
   { img: 'assets/pulp-fiction.jpg', name: 'Pulp Fiction',         year: 1994, line: 'Royale with cheese' },
+  { img: 'assets/interstellar.jpg', name: 'Interstellar',         year: 2014, line: 'Mankind was born on Earth' },
   { img: 'assets/fight-club.jpg',   name: 'Fight Club',           year: 1999, line: 'The first rule is…' },
+  { img: 'assets/memento.jpg',      name: 'Memento',              year: 2000, line: 'Memory can be unreliable' },
   { img: 'assets/amelie.jpg',       name: 'Amélie',               year: 2001, line: 'Follow your heart' },
+  { img: 'assets/warofworlds.jpg',  name: 'War of the Worlds',    year: 2005, line: 'Nobody would have believed' },
   { img: 'assets/taxi-driver.jpg',  name: 'Taxi Driver',          year: 1976, line: 'You talkin’ to me?' },
+  { img: 'assets/shining.jpg',      name: 'The Shining',          year: 1980, line: 'Here is Johnny' },
   { img: 'assets/inception.jpg',    name: 'Inception',            year: 2010, line: 'Your mind is the scene' },
+  { img: 'assets/schindler2.jpg',   name: "Schindler's List",     year: 1993, line: 'One life saves the world' },
   { img: 'assets/goodfellas.jpg',   name: 'GoodFellas',           year: 1990, line: 'As far back as I can remember' },
-  { img: 'assets/schindler.jpg',    name: "Schindler's List",     year: 1993, line: 'One life saves the world' },
+  { img: 'assets/goodfellas2.jpg',  name: 'GoodFellas',           year: 1990, line: 'We did everything big' },
+  { img: 'assets/schindler.jpg',    name: "Schindler's List",     year: 1993, line: 'If you save one life' },
+  { img: 'assets/backtofuture.jpg', name: 'Back to the Future',   year: 1985, line: 'Great Scott!' },
   { img: 'assets/amelie2.jpg',      name: 'Amélie',               year: 2001, line: 'A little nothing' },
+  { img: 'assets/terminator.jpg',   name: 'The Terminator',       year: 1984, line: "I'll be back" },
   { img: 'assets/godfather3.jpg',   name: 'The Dark Knight',      year: 2008, line: 'Some men just want to watch' },
+  { img: 'assets/alien.jpg',        name: 'Alien',                year: 1979, line: 'In space no one can hear' },
   { img: 'assets/inception2.jpg',   name: 'Inception',            year: 2010, line: 'Dream within a dream' },
+  { img: 'assets/starwars.jpg',     name: 'Star Wars',            year: 1977, line: 'May the Force be with you' },
   { img: 'assets/shawshank2.jpg',   name: 'Shawshank Redemption', year: 1994, line: 'Get busy living' },
-  { img: 'assets/pulp2.jpg',        name: 'GoodFellas',           year: 1990, line: 'We did everything big' },
+  { img: 'assets/bladerunner.jpg',  name: 'Blade Runner',         year: 1982, line: 'All those moments will be lost' },
+  { img: 'assets/pulp2.jpg',        name: 'Pulp Fiction',         year: 1994, line: 'We did everything big' },
+  { img: 'assets/apocalypse.jpg',   name: 'Apocalypse Now',       year: 1979, line: 'I love the smell of napalm' },
   { img: 'assets/taxi2.jpg',        name: 'Taxi Driver',          year: 1976, line: 'Here is a good one' },
+  { img: 'assets/avatar.jpg',       name: 'Avatar',               year: 2009, line: 'I see you' },
 ];
 
 let strip, filmWrap, filmIndex = 0, filmTimer = null, frameW = 0;
@@ -95,16 +112,6 @@ function advanceFilm() {
     }
     applyFrameClasses();
   }, 620);
-}
-
-/* ---------------- 日期 ---------------- */
-function setLiveDate() {
-  const el = document.getElementById('liveDate');
-  if (!el) return;
-  const d = new Date();
-  const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
-  const pad = (x) => String(x).padStart(2, '0');
-  el.textContent = `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}. ${wd}`;
 }
 
 /* ---------------- 页面切换 ---------------- */
@@ -511,7 +518,6 @@ function playEpisode(i) {
 }
 
 /* ---------------- 初始化 ---------------- */
-setLiveDate();
 buildFilmstrip();
 
 document.getElementById('btn').addEventListener('click', doSearch);
