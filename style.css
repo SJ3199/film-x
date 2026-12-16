@@ -1,5 +1,5 @@
 /* ============================================================
-   映画馆 FILM HOUSE — 复古胶片影院美学
+   FILM-X — 复古胶片影院美学
    ============================================================ */
 :root{
   --bg:#080706;
@@ -75,43 +75,45 @@ body{
 
 /* ---- 胶片轮播 ---- */
 .filmstrip-wrap{
-  position:relative;width:min(1180px,96vw);height:330px;margin:20px 0 8px;
+  position:relative;width:min(1500px,98vw);height:400px;margin:18px 0 8px;
   overflow:hidden;
 }
-/* 胶片齿孔 */
 /* 胶片长条：横向滚动，一次左移一帧 */
 .filmstrip{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;gap:0;will-change:transform}
 .frame{
   /* 每帧宽度 = 视窗的 1/3，由 JS 设置 --fw；一次左移正好一帧 */
   position:relative;flex:0 0 var(--fw,33.3333%);height:100%;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:0 16px;transition:opacity .5s,filter .5s,transform .5s;
+  padding:0 6px;
 }
-/* 满幅画面：无边框，四周柔和渐隐融入黑底，模拟胶片放映的光晕 */
+/* 圆角矩形画面：贴近两端，中间大图亮，两侧略暗 */
 .frame .pic{
-  position:relative;width:100%;height:272px;border-radius:0;
+  position:relative;width:100%;height:340px;border-radius:20px;
   overflow:hidden;background:#100c08;
-  /* 椭圆径向遮罩：中心清晰，四周渐隐融入黑底——无边框的放映光晕效果 */
-  -webkit-mask-image:radial-gradient(ellipse 70% 82% at 50% 50%,#000 42%,rgba(0,0,0,.65) 68%,transparent 92%);
-  mask-image:radial-gradient(ellipse 70% 82% at 50% 50%,#000 42%,rgba(0,0,0,.65) 68%,transparent 92%);
-  filter:saturate(.85) sepia(.28) contrast(1.08) brightness(.96);
+  box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(240,180,41,.08);
+  transition:filter .6s,box-shadow .6s;
 }
 .frame .pic::after{
   content:"";position:absolute;inset:0;
-  background:radial-gradient(ellipse at center,transparent 42%,rgba(0,0,0,.55) 100%);
+  background:linear-gradient(180deg,rgba(0,0,0,.06) 0%,transparent 30%,rgba(0,0,0,.28) 100%);
   pointer-events:none;
 }
 .frame .pic img{width:100%;height:100%;object-fit:cover;display:block}
+/* 画面下的英文字幕：细、小 */
 .frame .caption{
-  margin-top:8px;font-family:Georgia,serif;font-style:italic;
-  font-size:13px;color:var(--cream);letter-spacing:.4px;min-height:18px;
-  text-align:center;line-height:1.3;text-shadow:0 1px 6px #000;
+  margin-top:10px;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:300;
+  font-size:11px;color:var(--cream);letter-spacing:.6px;min-height:16px;
+  text-align:center;line-height:1.3;text-shadow:0 1px 5px #000;
   max-width:92%;
 }
-/* 中间帧更大更亮 */
-.frame.center .pic{height:266px;transform:scale(1.03);filter:saturate(1) sepia(.08) contrast(1.05)}
-.frame.center .caption{color:#fff;font-size:14px}
-.frame.side{opacity:.72;filter:brightness(.82)}
+/* 中间帧：偏亮、清晰、饱和；两侧帧：略暗淡 */
+.frame .pic{filter:saturate(.8) sepia(.18) contrast(1.04) brightness(.66)}
+.frame.center .pic{
+  filter:saturate(1.05) sepia(.06) contrast(1.06) brightness(1.04);
+  box-shadow:0 22px 60px rgba(0,0,0,.6),0 0 30px rgba(240,180,41,.12),inset 0 0 0 1px rgba(240,180,41,.2);
+}
+.frame.center .caption{color:#fff}
+.frame.side .pic{filter:saturate(.7) sepia(.22) contrast(1.02) brightness(.58)}
 /* 胶片打板标记：竖排 RIA 400 + 上下三角数字 */
 .frame .film-mark{
   position:absolute;top:50%;transform:translateY(-50%);
@@ -266,7 +268,7 @@ body{
   .player-stage{flex-direction:column}
   .player-side{width:100%;max-height:none;border-left:none;border-top:1px solid var(--line)}
   .topbar{padding:18px}
-  .filmstrip-wrap{height:240px}
-  .frame .pic{height:180px}
-  .frame.center .pic{height:196px}
+  .filmstrip-wrap{height:290px}
+  .frame .pic{height:240px}
+  .frame.center .pic{height:240px}
 }
