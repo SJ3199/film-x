@@ -84,7 +84,7 @@ async function probe(url) {
   } finally { clearTimeout(timer); }
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   const keyword = (req.query.q || '').toString().trim();
